@@ -1,0 +1,13 @@
+whitelist /dev/kgsl-3d0
+whitelist /dev/kgsl
+whitelist /dev/adsprpc-smd
+whitelist /dev/ion
+whitelist /dev/hwbinder
+whitelist /dev/__properties__
+whitelist /dev/random
+whitelist /dev/urandom
+whitelist /dev/binder
+whitelist /dev/socket/property_service
+whitelist /dev/shm
+whitelist /dev/ashmem
+private-etc ld.so.preload

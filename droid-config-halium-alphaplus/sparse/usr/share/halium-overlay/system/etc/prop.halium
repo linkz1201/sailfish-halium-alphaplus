@@ -1,0 +1,6 @@
+ro.product.vendor.device=alphaplus
+ro.product.model=LG G8 ThinQ
+ro.product.vendor.model=LG G8 ThinQ
+ro.product.vendor.manufacturer=LGE
+wifi.interface=wlan0
+ubuntu.widi.supported=true
