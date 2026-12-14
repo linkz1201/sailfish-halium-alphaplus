@@ -103,7 +103,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | :--- | :--- |
 | Automatic screen brightness | `+` |
 | Fingerprint sensor | `-` |
-| GPS / location | `?` |
+| GPS / location | `+` |
 | Proximity sensor (screen blanking during calls) | `?` |
 | Screen auto-rotation | `+` |
 | Touchscreen | `+` |
