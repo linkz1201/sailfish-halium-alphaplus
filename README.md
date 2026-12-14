@@ -5,6 +5,11 @@
 - `main`: Sailfish OS 5.1.0.11 (Pispala) adaptation over Halium 13.0 (`droid-config-halium-alphaplus`, `kernel-adaptation-halium-alphaplus`, `droid-hal-version-halium-alphaplus`).
 - Related Ubuntu Touch port: `halium-13.0` (tested base).
 
+## Installation & Building
+
+- Build and flashing instructions: **[INSTALL.md](INSTALL.md)**
+- Build everything from this monorepo inside Sailfish Platform SDK (`sfossdk`): `./build_sailfish.sh`
+
 ## Current capabilities
 
 Base: **Sailfish OS 5.1.0.11 (Pispala)** over **Halium 13.0**, kernel `4.14.355-openela-perf+`.
