@@ -1,11 +1,9 @@
 [Unit]
 Description=Enable Qualcomm built-in WLAN
-After=droid-hal-init.service
-
+After=lxc-android-config.service
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c "sleep 5 && echo ON > /dev/wlan"
+ExecStart=/bin/sh -c "sleep 5; [ -e /vendor/firmware/wlan/qca_cld/wlan_mac.bin ] && [ ! -e /lib/firmware/wlan/qca_cld/wlan_mac.bin ] && cp -L /vendor/firmware/wlan/qca_cld/wlan_mac.bin /lib/firmware/wlan/qca_cld/ 2>/dev/null || true; echo ON > /dev/wlan"
 RemainAfterExit=yes
-
 [Install]
 WantedBy=multi-user.target

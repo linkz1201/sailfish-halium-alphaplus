@@ -57,6 +57,11 @@ ssu mode 4
 
 # Required so Halium initramfs mounts system_b read-write
 touch /.writable_image
+
+# Qualcomm configfs RNDIS creates rndis0 instead of usb0
+if [ -f /etc/usb-moded/dyn-modes/developer_mode-android.ini ]; then
+    sed -i 's/network_interface = usb0/network_interface = rndis0/g' /etc/usb-moded/dyn-modes/developer_mode-android.ini
+fi
 %end
 
 %post --nochroot
