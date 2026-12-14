@@ -28,16 +28,16 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 | Feature | Status |
 | :--- | :--- |
-| Manual screen brightness | `?` |
+| Manual screen brightness | `+` |
 | Notification LED | `x` |
-| Flashlight / torch | `?` |
-| Vibration | `?` |
+| Flashlight / torch | `+` |
+| Vibration | `-` |
 
 ### Camera
 
 | Feature | Status |
 | :--- | :--- |
-| Flash | `?` |
+| Flash | `+` |
 | Photo capture | `+` |
 | Video capture | `+` |
 | Front/rear camera switching | `+` |
@@ -47,7 +47,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Feature | Status |
 | :--- | :--- |
 | Carrier name display | `+-` |
-| Mobile data | `+-` |
+| Mobile data | `+` |
 | Dual SIM | `x` |
 | Calls | `+-` |
 | VoLTE | `x` |
@@ -77,7 +77,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Feature | Status |
 | :--- | :--- |
 | Battery percentage display | `+` |
-| Charging while powered off | `?` |
+| Charging while powered off | `+` |
 | Charging while powered on | `+` |
 | Custom recovery | `+` |
 | Clock keeps time (RTC) | `+` |
@@ -101,11 +101,11 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 | Feature | Status |
 | :--- | :--- |
-| Automatic screen brightness | `?` |
+| Automatic screen brightness | `+` |
 | Fingerprint sensor | `-` |
 | GPS / location | `?` |
 | Proximity sensor (screen blanking during calls) | `?` |
-| Screen auto-rotation | `?` |
+| Screen auto-rotation | `+` |
 | Touchscreen | `+` |
 | Double-tap to wake | `-` |
 
