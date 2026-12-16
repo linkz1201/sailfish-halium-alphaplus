@@ -46,11 +46,11 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 | Feature | Status |
 | :--- | :--- |
-| Carrier name display | `+-` |
+| Carrier name display | `+` |
 | Mobile data | `+` |
 | Dual SIM | `x` |
-| Calls | `+-` |
-| VoLTE | `x` |
+| Calls | `-` |
+| VoLTE | `-` |
 | MMS | `?` |
 | SIM PIN unlock | `?` |
 | SMS | `+-` |
@@ -125,3 +125,30 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | MTP file transfer | `?` |
 | SSH / USB networking (`192.168.2.15`) | `+` |
 | Wired external display (USB-C video out) | `?` |
+
+## Modem & RIL Notes (`ofono` / `qcrild`)
+
+- **LTE vs. 3G/2G:** Setting `TechnologyPreference` to `"lte"` via `org.ofono.RadioSettings` provides working registration and mobile data (`TIGO`, `708-02`). Forcing `"umts"` or `"gsm"` drops LTE and can stay in `"searching"` with no registered cell.
+- **3G scan behavior:** Running `org.ofono.NetworkRegistration.Scan` in `"umts"` mode has detected neighboring 3G carriers (such as `CLARO HND` / `708-001` as `forbidden`), showing that UMTS scanning works in the modem/RIL while 3G registration on `TIGO` may depend on local coverage/bands/NV profile.
+- **IMS / VoLTE:** `org.ofono.IpMultimediaSystem` currently reports `Registered: false`, `VoiceCapable: false`, and `SmsCapable: false`. Without VoLTE or working 3G/2G circuit-switched registration, cellular voice calls do not go through in the current setup.
+- **Vendor HAL / `qcrild` logs:** Inside the Halium container (`lxc-attach -n android -- logcat -b radio`), LG radio indications show null callbacks (`mLgeRadioIndication == NULL`, `sendLgeSignalStrength` / `rrcStateInd` null indications), `LgeNasExtModule` skips LG-specific properties due to a Google CTS/VTS Test NT code, and `Diag_Lib` reports `rat=0` when off LTE. `org.nemomobile.ofono.CellInfo.GetCells` currently returns an empty list.
+
+### Quick `ofono` & Radio Log Commands
+
+    dbus-send --system --print-reply --dest=org.ofono /ril_0 org.ofono.RadioSettings.GetProperties
+    dbus-send --system --print-reply --dest=org.ofono /ril_0 org.ofono.NetworkRegistration.GetProperties
+    dbus-send --system --print-reply --dest=org.ofono /ril_0 org.ofono.IpMultimediaSystem.GetProperties
+
+Restore LTE preference if left on `umts` or `gsm`:
+
+    dbus-send --system --print-reply --dest=org.ofono /ril_0 \
+      org.ofono.RadioSettings.SetProperty string:"TechnologyPreference" variant:string:"lte"
+
+Capture `logcat -b radio` safely from Sailfish (`timeout` is not present by default):
+
+    lxc-attach -n android -- logcat -b radio -d | tail -n 30 > /tmp/radio.log 2>&1 &
+    PID=$!
+    sleep 4
+    kill $PID 2>/dev/null || true
+    cat /tmp/radio.log
+    rm -f /tmp/radio.log
