@@ -152,3 +152,17 @@ Capture `logcat -b radio` safely from Sailfish (`timeout` is not present by defa
     kill $PID 2>/dev/null || true
     cat /tmp/radio.log
     rm -f /tmp/radio.log
+
+### VoLTE / IMS Status
+
+**Current status:** Non-functional (`org.ofono.IpMultimediaSystem` remains at `Registered: false`, `VoiceCapable: false`, `SmsCapable: false`).
+
+#### What works
+- **`ims` PDN / APN:** Context `/ril_0/context3` (`Type: ims`, `AccessPointName: ims`) activates properly and receives a real IPv4 address on `rmnet_data1` (`<UP,LOWER_UP>`).
+- **Native Qualcomm and LG daemons:** `imsqmidaemon`, `imsrcsd`, `imsdatadaemon`, `ims_rtp_daemon`, `vendor.lge.hardware.vss_ims@1.0-service`, and `qcrild` start and run inside the Halium container.
+- **oFono QTI extension:** Installing `ofono-binder-plugin-ext-qti` and restarting `ofono` exposes `org.ofono.IpMultimediaSystem` on D-Bus, and the Sailfish OS UI displays the VoLTE status (`not registered`). Logs confirm real bidirectional communication with `vendor.qti.hardware.radio.ims@1.0/1.2::IImsRadio` (`requestRegistrationChange`, `getImsRegistrationState`, and `qti_ims_result_request_complete: 2` responses, along with `@1.2` indications not yet mapped by the plugin).
+
+#### Cause of the blocker
+Even with `rmnet_data1` up and `requestRegistrationChange` sent, the modem responds with `QtiRadioRegInfo state:3` (`NOT_REGISTERED`) and no SIP error code (`error_code: 2147483647`).
+
+On the tested LG/Qualcomm devices (`alphaplus` and reference on `timelm`/V60), the high-level VoLTE/IMS logic lives inside a privileged Android framework APK (`ims6.apk` on stock or `ImsStack.apk` / `com.android.imsstack` on AOSP, paired with `CarrierConfig` overrides). In Sailfish OS + Halium 13, there is no Android runtime/framework executing that upper-layer SIP/IMS client, so `ofono-binder-plugin-ext-qti` alone cannot complete IMS registration over the active bearer.
