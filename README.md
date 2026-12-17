@@ -128,8 +128,8 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 ## Modem & RIL Notes (`ofono` / `qcrild`)
 
-- **LTE vs. 3G/2G:** Setting `TechnologyPreference` to `"lte"` via `org.ofono.RadioSettings` provides working registration and mobile data (`TIGO`, `708-02`). Forcing `"umts"` or `"gsm"` drops LTE and can stay in `"searching"` with no registered cell.
-- **3G scan behavior:** Running `org.ofono.NetworkRegistration.Scan` in `"umts"` mode has detected neighboring 3G carriers (such as `CLARO HND` / `708-001` as `forbidden`), showing that UMTS scanning works in the modem/RIL while 3G registration on `TIGO` may depend on local coverage/bands/NV profile.
+- **LTE vs. 3G/2G:** Setting `TechnologyPreference` to `"lte"` via `org.ofono.RadioSettings` provides working registration and mobile data on the tested carrier. Forcing `"umts"` or `"gsm"` drops LTE and can stay in `"searching"` with no registered cell.
+- **3G scan behavior:** Running `org.ofono.NetworkRegistration.Scan` in `"umts"` mode detects neighboring 3G networks (marked as `forbidden`), showing that UMTS scanning works in the modem/RIL while 3G registration on the tested SIM may depend on local coverage/bands/NV profile.
 - **IMS / VoLTE:** `org.ofono.IpMultimediaSystem` currently reports `Registered: false`, `VoiceCapable: false`, and `SmsCapable: false`. Without VoLTE or working 3G/2G circuit-switched registration, cellular voice calls do not go through in the current setup.
 - **Vendor HAL / `qcrild` logs:** Inside the Halium container (`lxc-attach -n android -- logcat -b radio`), LG radio indications show null callbacks (`mLgeRadioIndication == NULL`, `sendLgeSignalStrength` / `rrcStateInd` null indications), `LgeNasExtModule` skips LG-specific properties due to a Google CTS/VTS Test NT code, and `Diag_Lib` reports `rat=0` when off LTE. `org.nemomobile.ofono.CellInfo.GetCells` currently returns an empty list.
 
