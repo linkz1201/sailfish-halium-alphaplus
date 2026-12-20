@@ -1,41 +1,75 @@
-# Waydroid Root via KernelSU-Next (`legacy`) on LG G8 ThinQ (`alphaplus`)
+# Waydroid Root via KernelSU-Next () on LG G8 ThinQ ()
 
-This guide explains how **KernelSU-Next (`legacy` branch)** is integrated into the `4.14.355` kernel for **Waydroid** on **Sailfish OS 5.1**, and how the same kernel branch applies to **UBports (Ubuntu Touch `halium-13.0`)**.
+This guide explains how **KernelSU-Next ( branch)** is integrated into the  kernel for **Waydroid** on **Sailfish OS 5.1**, and how the same kernel branch applies to **UBports (Ubuntu Touch )**.
 
 ---
 
-## 1. Kernel Adaptation (`halium-13.0-ksu` branch)
+## 1. Kernel Adaptation ( branch)
 
 - **GitLab:** https://gitlab.com/linkz-group/Linkz-project/-/tree/halium-13.0-ksu
 - **GitHub:** https://github.com/linkz1201/kernel-lge-sm8150/tree/halium-13.0-ksu
-- **`uname -a`:** `4.14.355-openela-perf-ksu-next+`
+- **Linux DESKTOP-O02V10U 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux:** 
 
-Key changes over the base Halium 13 kernel (`halium-13.0` / `sailfish-hybris`):
+Key changes over the base Halium 13 kernel ( / ):
 
-1. **Manual Hooks (`CONFIG_KSU_MANUAL_HOOK=y`):** `CONFIG_KPROBES` is disabled on this `4.14.355` tree, so KernelSU-Next (`legacy`) uses manual hooks in `kernel/reboot.c`, `fs/exec.c`, `fs/open.c`, `fs/stat.c`, `fs/read_write.c`, and `drivers/input/input.c` (plus `can_umount` / `path_umount` and `seccomp.filter_count` backports).
-2. **`selinux=0` (`security=apparmor`) Safety Guards:** Halium 13 boots with `selinux=0 apparmor=1 security=apparmor`, so `cred->security` belongs to AppArmor and SELinux `policydb` is uninitialized. `selinux.c`, `rules.c`, `selinux_hide.c`, and `extras.c` guard SELinux calls with `if (!selinux_enabled)` and fall back to UID/comm checks, while `KERNEL_SU_RC` uses `-` instead of `u:r:su:s0` so Android `init` launches `/data/adb/ksud` cleanly.
-3. **Halium vs. Waydroid LXC Isolation:** Two LXC containers share the host kernel (`android` for Halium HALs and `waydroid`). `ksud_integration.c` checks `utsname()->nodename == "waydroid"` so Halium LXC never intercepts or disables the boot/init hooks needed by Waydroid.
-4. **UAPI Alignment (`v5`):** `KERNEL_SU_UAPI_VERSION` is set to `5` in `drivers/kernelsu/include/uapi/supercall.h` and `Kbuild` defaults to `KSU_VERSION=30300` / `v3.0.0-legacy`, matching **KernelSU-Next Manager v3.4.2** (`33355-5`).
+1. **Manual Hooks ():**  is disabled on this  tree, so KernelSU-Next () uses manual hooks in , , , , , and  (plus  /  and  backports).
+2. ** () Safety Guards:** Halium 13 boots with , so  belongs to AppArmor and SELinux  is uninitialized. ,  (both   and   paths), , and  () guard SELinux calls and fall back to UID/comm checks so modules carrying  do not panic the kernel.
+3. **Halium vs. Waydroid LXC Isolation:** Two LXC containers share the host kernel ( for Halium HALs and ).  checks  so Halium LXC never intercepts or disables the boot/init hooks needed by Waydroid.
+4. **UAPI Alignment ():**  is set to  in  and  defaults to  / , matching **KernelSU-Next Manager v3.4.2** ().
 
 ---
 
 ## 2. Waydroid Container & Userspace Setup (Sailfish OS)
 
-1. Allow `su` privilege escalation in `/var/lib/waydroid/lxc/waydroid/config`:
-   - Change `lxc.no_new_privs = 1` to `lxc.no_new_privs = 0`
-2. Expose loop devices in `/var/lib/waydroid/lxc/waydroid/config_nodes`:
-   - Bind-mount `/dev/loop-control`, `/dev/loop0`..`/dev/loop7`, and `/dev/loop0`..`/dev/loop3` -> `dev/block/loop0`..`loop3` (`none bind,create=file,optional 0 0`).
-3. Extract `lib/arm64-v8a/libksud.so` from `KernelSU_Next_v3.4.2_33355-release.apk` on your PC and copy it to `/home/defaultuser/.local/share/waydroid/data/adb/ksud` (`chmod 0755`) on the phone (`unzip` is not installed by default on Sailfish OS).
-4. Install `/lib/modules/4.14.355-openela-perf-ksu-next+` (`depmod -a`), flash the `halium-13.0-ksu` `boot.img`, restart `waydroid-container`, start Waydroid, and install `KernelSU_Next_v3.4.2_33355-release.apk`.
+1. Allow  privilege escalation in :
+   - Change  to 
+2. Expose loop devices in :
+   - Bind-mount , .., and .. -> .. ().
+3. Extract  from  on your PC and copy it to  () on the phone (UnZip 6.00 of 20 April 2009, by Debian. Original by Info-ZIP.
 
-> **Tip (Sailfish SSH -> Waydroid shell):** `lxc-attach` / `waydroid shell` on Sailfish drops extra `-c` arguments; pipe commands over `stdin` instead:
-> `lxc-attach -P /var/lib/waydroid/lxc -n waydroid -- /system/bin/sh`
+Usage: unzip [-Z] [-opts[modifiers]] file[.zip] [list] [-x xlist] [-d exdir]
+  Default action is to extract files in list, except those in xlist, to exdir;
+  file[.zip] may be a wildcard.  -Z => ZipInfo mode ("unzip -Z" for usage).
+
+  -p  extract files to pipe, no messages     -l  list files (short format)
+  -f  freshen existing files, create none    -t  test compressed archive data
+  -u  update files, create if necessary      -z  display archive comment only
+  -v  list verbosely/show version info       -T  timestamp archive to latest
+  -x  exclude files that follow (in xlist)   -d  extract files into exdir
+modifiers:
+  -n  never overwrite existing files         -q  quiet mode (-qq => quieter)
+  -o  overwrite files WITHOUT prompting      -a  auto-convert any text files
+  -j  junk paths (do not make directories)   -aa treat ALL files as text
+  -U  use escapes for all non-ASCII Unicode  -UU ignore any Unicode fields
+  -C  match filenames case-insensitively     -L  make (some) names lowercase
+  -X  restore UID/GID info                   -V  retain VMS version numbers
+  -K  keep setuid/setgid/tacky permissions   -M  pipe through "more" pager
+  -O CHARSET  specify a character encoding for DOS, Windows and OS/2 archives
+  -I CHARSET  specify a character encoding for UNIX and other archives
+
+See "unzip -hh" or unzip.txt for more help.  Examples:
+  unzip data1 -x joe   => extract all files except joe from zipfile data1.zip
+  unzip -p foo | more  => send contents of foo.zip via pipe into program more
+  unzip -fo foo ReadMe => quietly replace existing ReadMe if archive file newer is not installed by default on Sailfish OS).
+4. **Automatic Module Boot ( Bypass via LXC Host Hook):**
+   - Android  () runs with  and kills child  invocations with  (), whereas  from the Sailfish host runs with .
+   - Create  to wait for Waydroid attach and pipe , , and (after )  into  via  (redirecting  so background daemons do not block ).
+   - Trigger it non-blocking from  () and append to :
+
+         lxc.hook.version = 1
+         lxc.hook.start-host = /usr/local/sbin/waydroid-ksu-hook.sh
+
+   - Verified at Waydroid startup with **Zygisk Next 1.5.3** (, ), **FALCON TRICKY** ( / ), and **FALCON INTEGRITY FIX** (). *(If you install modules that overlay  or  files, also install a metamodule such as .)*
+5. Install  (), flash the  , restart , start Waydroid, and install .
+
+> **Tip (Sailfish SSH -> Waydroid shell):**  /  on Sailfish drops extra  arguments; pipe commands over  instead:
+> 
 
 ---
 
-## 3. Using This on UBports (Ubuntu Touch `halium-13.0`)
+## 3. Using This on UBports (Ubuntu Touch )
 
-**Yes — it works on UBports (`halium-13.0`) too**, since both ports use the same `Linkz-project` kernel, `selinux=0 apparmor=1` cmdline, and Halium 13 Waydroid LXC layout:
+**Yes — it works on UBports () too**, since both ports use the same  kernel,  cmdline, and Halium 13 Waydroid LXC layout:
 
-1. In `device_alphaplus/deviceinfo`, set `deviceinfo_kernel_source_branch="halium-13.0-ksu"` and rebuild with `./build.sh` so `boot.img` and `/lib/modules/4.14.355-openela-perf-ksu-next+` are included in the Ubuntu Touch rootfs.
-2. Apply the same Waydroid LXC edits (`lxc.no_new_privs = 0` and `/dev/loop*` bind-mounts under `/var/lib/waydroid/lxc/waydroid/`) and copy `libksud.so` to `/home/phablet/.local/share/waydroid/data/adb/ksud`.
+1. In , set  and rebuild with  so  and  are included in the Ubuntu Touch rootfs.
+2. Apply the same Waydroid LXC edits (,  bind-mounts, and the  boot hook) and copy  to .
