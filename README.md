@@ -124,7 +124,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 | Feature | Status |
 | :--- | :--- |
-| MTP file transfer | `?` |
+| MTP file transfer | `+` |
 | SSH / USB networking (`192.168.2.15`) | `+` |
 | Wired external display (USB-C video out) | `?` |
 
