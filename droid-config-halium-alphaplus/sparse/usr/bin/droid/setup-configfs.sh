@@ -17,7 +17,7 @@ echo -n "LGE-G820UM" > $GADGET/strings/0x409/serialnumber
 echo -n "LG Electronics" > $GADGET/strings/0x409/manufacturer
 echo -n "LG G8 ThinQ" > $GADGET/strings/0x409/product
 mkdir -p $GADGET/functions/rndis.usb0
-mkdir -p $GADGET/functions/mtp.gs0
+mkdir -p $GADGET/functions/ffs.mtp
 mkdir -p $GADGET/configs/b.1/strings/0x409
 echo -n "rndis" > $GADGET/configs/b.1/strings/0x409/configuration
 ln -sf $GADGET/functions/rndis.usb0 $GADGET/configs/b.1/rndis.usb0
