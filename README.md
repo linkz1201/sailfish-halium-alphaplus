@@ -4,11 +4,13 @@
 
 - `main`: Sailfish OS 5.1.0.11 (Pispala) adaptation over Halium 13.0 (`droid-config-halium-alphaplus`, `kernel-adaptation-halium-alphaplus`, `droid-hal-version-halium-alphaplus`).
 - Related Ubuntu Touch port: `halium-13.0` (tested base).
+- Kernel (`sailfish-hybris` & `halium-13.0-ksu` for Waydroid KernelSU-Next): [GitLab](https://gitlab.com/linkz-group/Linkz-project/-/tree/halium-13.0-ksu) / [GitHub](https://github.com/linkz1201/kernel-lge-sm8150/tree/halium-13.0-ksu)
 
 ## Installation & Building
 
 - Build and flashing instructions: **[INSTALL.md](INSTALL.md)**
-- Build everything from this monorepo inside Sailfish Platform SDK (`sfossdk`): `./build_sailfish.sh`
+- Build everything from this monorepo inside Sailfish Platform SDK (`sfossdk`): `./build_sailfish.sh
+- Waydroid root with KernelSU-Next (`legacy`, also compatible with UBports): **[WAYDROID_ROOT_KERNELSU.md](WAYDROID_ROOT_KERNELSU.md)**`
 
 ## Current capabilities
 
@@ -93,7 +95,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Bluetooth | `+` |
 | Airplane mode | `?` |
 | FM radio | `-` |
-| Wi-Fi hotspot | `?` |
+| Wi-Fi hotspot | `-` | *(USB tethering works; Wi-Fi AP does not)* |
 | NFC | `+-` |
 | Wi-Fi | `+` |
 
@@ -163,6 +165,8 @@ Capture `logcat -b radio` safely from Sailfish (`timeout` is not present by defa
 - **oFono QTI extension:** Installing `ofono-binder-plugin-ext-qti` and restarting `ofono` exposes `org.ofono.IpMultimediaSystem` on D-Bus, and the Sailfish OS UI displays the VoLTE status (`not registered`). Logs confirm real bidirectional communication with `vendor.qti.hardware.radio.ims@1.0/1.2::IImsRadio` (`requestRegistrationChange`, `getImsRegistrationState`, and `qti_ims_result_request_complete: 2` responses, along with `@1.2` indications not yet mapped by the plugin).
 
 #### Cause of the blocker
+> **Upstream vendor limitation:** VoLTE does not work on the underlying **LineageOS 20** base either — on LG G8 (`alphaplus`), IMS/VoLTE currently only works on stock **LG UX**.
+
 Even with `rmnet_data1` up and `requestRegistrationChange` sent, the modem responds with `QtiRadioRegInfo state:3` (`NOT_REGISTERED`) and no SIP error code (`error_code: 2147483647`).
 
 On the tested LG/Qualcomm devices (`alphaplus` and reference on `timelm`/V60), the high-level VoLTE/IMS logic lives inside a privileged Android framework APK (`ims6.apk` on stock or `ImsStack.apk` / `com.android.imsstack` on AOSP, paired with `CarrierConfig` overrides). In Sailfish OS + Halium 13, there is no Android runtime/framework executing that upper-layer SIP/IMS client, so `ofono-binder-plugin-ext-qti` alone cannot complete IMS registration over the active bearer.
