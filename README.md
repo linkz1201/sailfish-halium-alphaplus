@@ -33,7 +33,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Manual screen brightness | `+` |
 | Notification LED | `x` |
 | Flashlight / torch | `+` |
-| Vibration | `-` |
+| Vibration | `+` |
 
 ### Camera
 

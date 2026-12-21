@@ -38,7 +38,7 @@ Requires: libgbinder-tools
 
 # Vibra
 Requires: libngf-qt5-qtfeedback
-Requires: ngfd-plugin-droid-vibrator
+Requires: ngfd-plugin-vibrator-aidl
 
 # Sensors
 Requires: hybris-libsensorfw-qt5-binder

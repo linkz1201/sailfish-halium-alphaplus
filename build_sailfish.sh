@@ -60,6 +60,13 @@ stage_pkg droid-config-halium-alphaplus
     cp -v RPMS/*.rpm "$REPO/"
     sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/droid-config-halium-alphaplus-*.rpm
 )
+echo "=== 3b. Building ngfd-plugin-vibrator-aidl ==="
+stage_pkg ngfd-plugin-vibrator-aidl
+(
+    cd "$STAGE/ngfd-plugin-vibrator-aidl"
+    mb2 -t "$TARGET" build
+    cp -v RPMS/*.rpm "$REPO/"
+)
 echo "=== 4. Building pulseaudio-modules-droid (Sailfish $RELEASE ABI) ==="
 if [ ! -d "$STAGE/pulseaudio-modules-droid/.git" ]; then
     rm -rf "$STAGE/pulseaudio-modules-droid"
