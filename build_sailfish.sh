@@ -36,33 +36,50 @@ if ! command -v createrepo_c >/dev/null 2>&1; then
 fi
 createrepo_c "$REPO"
 
+ensure_repos() {
+    sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive rr adaptation-community adaptation-halium halium13 hw-common chum local-alphaplus 2>/dev/null || true
+    sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/halium:/13/sailfish_latest_${ARCH}/" halium13
+    sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_${ARCH}/" hw-common
+    sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/sailfishos:/chum/${RELEASEMAJMIN}_${ARCH}/" chum
+    sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "file://$REPO" local-alphaplus
+    sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks ref || true
+}
+
+strip_llvmpipe() {
+    for mp in mesa-llvmpipe-libEGL mesa-llvmpipe-libEGL-devel mesa-llvmpipe-libGLESv2 mesa-llvmpipe-libGLESv2-devel; do
+        sb2 -t "$TARGET" -m sdk-install -R rpm -q "$mp" >/dev/null 2>&1 && sb2 -t "$TARGET" -m sdk-install -R rpm -e --nodeps "$mp" || true
+    done
+}
+
 echo "=== 0. Fixing chroot DNS & target repos ($TARGET) ==="
 if [ ! -f /.dockerenv ]; then
     sudo sh -c "rm -f /etc/resolv.conf && printf \"nameserver 1.1.1.1\nnameserver 8.8.8.8\n\" > /etc/resolv.conf" || true
 fi
 sudo rm -f "/srv/mer/targets/$TARGET/var/run/zypp.pid" || true
-sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive rr adaptation-community adaptation-halium halium13 hw-common chum local-alphaplus 2>/dev/null || true
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/halium:/13/sailfish_latest_$ARCH/" halium13
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_$ARCH/" hw-common
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/sailfishos:/chum/$RELEASEMAJMIN_$ARCH/" chum
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "file://$REPO" local-alphaplus
-sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks ref || true
+ensure_repos
 
 echo "=== 1. Installing target build dependencies ==="
-for mp in mesa-llvmpipe-libEGL mesa-llvmpipe-libEGL-devel mesa-llvmpipe-libGLESv2 mesa-llvmpipe-libGLESv2-devel; do
-    sb2 -t "$TARGET" -m sdk-install -R rpm -q "$mp" >/dev/null 2>&1 && sb2 -t "$TARGET" -m sdk-install -R rpm -e --nodeps "$mp" || true
-done
+# community-adaptation-devel runs ssu-update-repos in %post which resets target repos
+sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution community-adaptation-devel
+ensure_repos
+strip_llvmpipe
+
+# Install Halium/libhybris core deps before Qt5 so mesa-llvmpipe is not pulled in
+sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution \
+    android-headers droid-config-halium \
+    libhybris libhybris-libEGL libhybris-libGLESv2 \
+    libhybris-devel libhybris-libhardware-devel \
+    qt5-qpa-hwcomposer-plugin mce-plugin-libhybris hybris-libsensorfw-qt5-binder
+
 DEPS=(
-    android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap
-    libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris
-    hybris-libsensorfw-qt5-binder qt5-qpa-hwcomposer-plugin qtscenegraph-adaptation
-    pulseaudio-devel libhybris-devel libhybris-libhardware-devel
-    ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"
+    qt5-qttools-kmap2qmap qtscenegraph-adaptation
+    pulseaudio-devel ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"
     libgbinder-devel libglibutil-devel glib2-devel dbus-devel ngfd-plugin-devel
 )
 for pkg in "${DEPS[@]}"; do
-    sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution "$pkg" || echo "WARN: optional dep failed: $pkg"
+    sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution "$pkg"
 done
+strip_llvmpipe
 
 if ! sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution libtls-padding; then
     echo "=== 1b. Building libtls-padding from UBports source (missing from OBS) ==="
@@ -127,6 +144,7 @@ stage_pkg droid-config-halium-alphaplus
     mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
     sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/droid-config-halium-alphaplus-*.rpm
+    ensure_repos
 )
 
 echo "=== 3b. Building ngfd-plugin-vibrator-aidl ==="
@@ -165,6 +183,7 @@ fi
 )
 
 echo "=== 6. Building droid-hal-version-halium-alphaplus ==="
+strip_llvmpipe
 stage_pkg droid-hal-version-halium-alphaplus
 (
     cd "$STAGE/droid-hal-version-halium-alphaplus"

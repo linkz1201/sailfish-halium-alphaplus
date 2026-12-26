@@ -154,4 +154,14 @@ jobs:
           if ! [[ "$TAG" == v* ]]; then
             TAG="build-$(date +%Y%m%d)-${{ github.run_number }}"
           fi
-          gh release create "$TAG" release-files/*             --repo "${{ github.repository }}"             --title "Sailfish OS ${{ env.RELEASE }} for LG G8 ThinQ ($TAG)"             --notes "Prebuilt images for LG G8 ThinQ (alphaplus):\n- `boot.img`: Standard Halium 13 kernel + unified recovery ramdisk\n- `boot-ksu-next.img`: KernelSU-Next (legacy manual hooks) + unified recovery ramdisk\n- `sailfish-root.img`: Sparse Sailfish OS ${{ env.RELEASE }} rootfs"             --latest
+          cat <<'EOF' > /tmp/release-notes.md
+Prebuilt images for LG G8 ThinQ (alphaplus):
+- `boot.img`: Standard Halium 13 kernel + unified recovery ramdisk
+- `boot-ksu-next.img`: KernelSU-Next (legacy manual hooks) + unified recovery ramdisk
+- `sailfish-root.img`: Sparse Sailfish OS ${{ env.RELEASE }} rootfs
+EOF
+          gh release create "$TAG" release-files/* \
+            --repo "${{ github.repository }}" \
+            --title "Sailfish OS ${{ env.RELEASE }} for LG G8 ThinQ ($TAG)" \
+            --notes-file /tmp/release-notes.md \
+            --latest
