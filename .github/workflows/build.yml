@@ -14,7 +14,7 @@ on:
       build_image:
         description: "Build full mic flashable image (boot.img + root.img)"
         required: false
-        default: "true"
+        default: true
         type: boolean
 
 env:
@@ -26,7 +26,7 @@ env:
 
 jobs:
   build:
-    name: Build RPMs & Sailfish Image (${{ env.ARCH }})
+    name: Build RPMs & Sailfish Image (aarch64)
     runs-on: ubuntu-latest
 
     steps:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Build RPMs and Sailfish OS image
         env:
-          DO_IMAGE: ${{ github.event_name != 'pull_request' && (github.event.inputs.build_image != 'false') }}
+          DO_IMAGE: ${{ github.event_name != 'pull_request' && inputs.build_image != false }}
         run: |
           mkdir -p ci-out/rpms ci-out/image
           chmod -R a+rwX ci-out
@@ -51,15 +51,15 @@ jobs:
           if [ "$DO_IMAGE" != "true" ]; then
             SKIP_MIC_VAL=1
           fi
-          docker run --rm --privileged             -v /dev:/dev             -v "${{ github.workspace }}:/workspace"             -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE             -e SKIP_MIC="$SKIP_MIC_VAL"             "${{ env.SDK_IMAGE }}" /bin/bash -c "
-              set -e
-              BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
-              cp -av /tmp/sfe-build/local-repo/*.rpm /workspace/ci-out/rpms/
-              if [ "$SKIP_MIC" != "1" ] && [ -d "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE" ]; then
-                sudo cp -av /tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/. /workspace/ci-out/image/
-                sudo chown -R $(stat -c %u:%g /workspace) /workspace/ci-out || true
-              fi
-            "
+          docker run --rm --privileged -i             -v /dev:/dev             -v "${{ github.workspace }}:/workspace"             -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE             -e SKIP_MIC="$SKIP_MIC_VAL"             "${{ env.SDK_IMAGE }}" /bin/bash -s <<'INNER'
+          set -e
+          BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
+          cp -av /tmp/sfe-build/local-repo/*.rpm /workspace/ci-out/rpms/
+          if [ "$SKIP_MIC" != "1" ] && [ -d "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE" ]; then
+            sudo cp -av "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/." /workspace/ci-out/image/
+            sudo chown -R "$(stat -c %u:%g /workspace)" /workspace/ci-out || true
+          fi
+          INNER
 
       - name: Convert root.img to Android sparse image (if built)
         if: github.event_name != 'pull_request'
