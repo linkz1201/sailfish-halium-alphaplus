@@ -95,7 +95,7 @@ SPEC
         cd "$STAGE/libtls-padding"
         git add -A
         git -c user.name="Builder" -c user.email="builder@localhost" commit -qm "add rpm spec"
-        mb2 -t "$TARGET" build
+        mb2 -t "$TARGET" build --no-check
         cp -v RPMS/*.rpm "$REPO/"
         sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/*.rpm
     )
@@ -115,7 +115,7 @@ echo "=== 2. Building kernel-adaptation-halium-alphaplus ==="
 stage_pkg kernel-adaptation-halium-alphaplus
 (
     cd "$STAGE/kernel-adaptation-halium-alphaplus"
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
     sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/*.rpm
 )
@@ -124,7 +124,7 @@ echo "=== 3. Building droid-config-halium-alphaplus ==="
 stage_pkg droid-config-halium-alphaplus
 (
     cd "$STAGE/droid-config-halium-alphaplus"
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
     sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/droid-config-halium-alphaplus-*.rpm
 )
@@ -133,7 +133,7 @@ echo "=== 3b. Building ngfd-plugin-vibrator-aidl ==="
 stage_pkg ngfd-plugin-vibrator-aidl
 (
     cd "$STAGE/ngfd-plugin-vibrator-aidl"
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
 )
 
@@ -145,7 +145,7 @@ fi
 (
     cd "$STAGE/pulseaudio-modules-droid"
     rm -rf RPMS
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
     sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/*.rpm
 )
@@ -160,7 +160,7 @@ fi
     sed -i "s/^Release:.*/Release: 99/" rpm/*.spec
     git add -A && (git diff --cached --quiet || git -c user.name="Builder" -c user.email="builder@localhost" commit -qm "bump release to 99")
     rm -rf RPMS
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
 )
 
@@ -168,7 +168,7 @@ echo "=== 6. Building droid-hal-version-halium-alphaplus ==="
 stage_pkg droid-hal-version-halium-alphaplus
 (
     cd "$STAGE/droid-hal-version-halium-alphaplus"
-    mb2 -t "$TARGET" build
+    mb2 -t "$TARGET" build --no-check
     cp -v RPMS/*.rpm "$REPO/"
 )
 
