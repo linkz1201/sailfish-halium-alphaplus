@@ -1,5 +1,5 @@
 # Installing Sailfish OS 5.1.0.11 (Pispala) on LG G8 ThinQ (`alphaplus`)
-> **Note:** Core hardware (display, , touch/DT2W, audio, camera, Wi-Fi, Bluetooth, GPS, mobile data, vibration, MTP, offline charging) is working; voice calls/VoLTE, Wi-Fi hotspot, and fingerprint sensor are still in progress. See [README.md](README.md) for the full feature matrix.
+> **Note:** Core hardware (display, touch/DT2W, audio, camera, Wi-Fi, Bluetooth, GPS, mobile data, vibration, MTP, offline charging) is working; voice calls/VoLTE, Wi-Fi hotspot, and fingerprint sensor are still in progress. See [README.md](README.md) for the full feature matrix.
 > Flashing overwrites your active `boot` and `system` partitions, and formatting `userdata` wipes all internal data.
 > Always keep **EDL (9008)** access ready and a verified backup of `persist`, `modemst1`, `modemst2`, and `fsg` before modifying anything.
 ---
@@ -18,7 +18,7 @@ Inside the **Sailfish Platform SDK (`sfossdk`)** with the `SailfishOS-latest-aar
 cd /parentroot/path/to/sailfish-halium-alphaplus
 ./build_sailfish.sh
 ```
-This builds `kernel-adaptation-halium-alphaplus`, `droid-config-halium-alphaplus`, `pulseaudio-modules-droid`, `pulseaudio-modules-droid-hidl`, and `droid-hal-version-halium-alphaplus`, creates a local RPM repository under `_build/local-repo/`, and runs `mic` to generate the flashable images in:
+This builds `kernel-adaptation-halium-alphaplus`, `droid-config-halium-alphaplus`, `ngfd-plugin-vibrator-aidl`, `pulseaudio-modules-droid`, `pulseaudio-modules-droid-hidl`, and `droid-hal-version-halium-alphaplus`, creates a local RPM repository under `_build/local-repo/`, and runs `mic` to generate the flashable images in:
 ```text
 _build/out/sfe-halium-alphaplus-5.1.0.11/
 ├── boot.img
