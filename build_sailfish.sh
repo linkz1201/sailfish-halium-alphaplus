@@ -49,6 +49,9 @@ sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "file://$REPO" loc
 sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks ref || true
 
 echo "=== 1. Installing target build dependencies ==="
+for mp in mesa-llvmpipe-libEGL mesa-llvmpipe-libEGL-devel mesa-llvmpipe-libGLESv2 mesa-llvmpipe-libGLESv2-devel; do
+    sb2 -t "$TARGET" -m sdk-install -R rpm -q "$mp" >/dev/null 2>&1 && sb2 -t "$TARGET" -m sdk-install -R rpm -e --nodeps "$mp" || true
+done
 DEPS=(
     android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap
     libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris
