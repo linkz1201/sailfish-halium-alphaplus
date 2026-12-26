@@ -53,10 +53,10 @@ jobs:
           fi
           docker run --rm --privileged -i             -v /dev:/dev             -v "${{ github.workspace }}:/workspace"             -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE             -e SKIP_MIC="$SKIP_MIC_VAL"             "${{ env.SDK_IMAGE }}" /bin/bash -s <<'INNER'
           set -e
-          BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
-          cp -av /tmp/sfe-build/local-repo/*.rpm /workspace/ci-out/rpms/
-          if [ "$SKIP_MIC" != "1" ] && [ -d "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE" ]; then
-            sudo cp -av "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/." /workspace/ci-out/image/
+          BUILD_DIR=$HOME/sfe-build /workspace/build_sailfish.sh
+          cp -av $HOME/sfe-build/local-repo/*.rpm /workspace/ci-out/rpms/
+          if [ "$SKIP_MIC" != "1" ] && [ -d "$HOME/sfe-build/out/sfe-$DEVICE-$RELEASE" ]; then
+            sudo cp -av "$HOME/sfe-build/out/sfe-$DEVICE-$RELEASE/." /workspace/ci-out/image/
             sudo chown -R "$(stat -c %u:%g /workspace)" /workspace/ci-out || true
           fi
           INNER

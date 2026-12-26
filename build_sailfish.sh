@@ -50,13 +50,13 @@ sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "file://$REPO" loc
 sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks ref || true
 
 echo "=== 1. Installing target build dependencies ==="
-sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution     android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap     libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris     hybris-libsensorfw-qt5-binder qt5-qpa-hwcomposer-plugin qtscenegraph-adaptation     libtls-padding pulseaudio-devel libhybris-devel libhybris-libhardware-devel     ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"     libgbinder-devel libglibutil-devel dbus-devel ngfd-plugin-devel || true
+sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution     android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap     libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris     hybris-libsensorfw-qt5-binder qt5-qpa-hwcomposer-plugin qtscenegraph-adaptation     libtls-padding pulseaudio-devel libhybris-devel libhybris-libhardware-devel     ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"     libgbinder-devel libglibutil-devel dbus-devel ngfd-plugin-devel glib2-devel || true
 
 stage_pkg() {
     pkg="$1"
     rm -rf "$STAGE/$pkg"
     cp -a "$ROOT/$pkg" "$STAGE/$pkg"
-    rm -rf "$STAGE/$pkg/RPMS" "$STAGE/$pkg/tmp" "$STAGE/$pkg/documentation.list" "$STAGE/$pkg/.git"
+    rm -rf "$STAGE/$pkg/RPMS" "$STAGE/$pkg/tmp" "$STAGE/$pkg/documentation.list" "$STAGE/$pkg/.git" "$STAGE/$pkg/.mb2"
     git -C "$STAGE/$pkg" init -q
     git -C "$STAGE/$pkg" add -A
     git -C "$STAGE/$pkg" -c user.name="Builder" -c user.email="builder@localhost" commit -qm "build"

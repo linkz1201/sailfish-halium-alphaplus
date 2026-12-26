@@ -18,7 +18,7 @@ build-rpms:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "web"
   script:
-    - export BUILD_DIR="/tmp/sfe-build"
+    - export BUILD_DIR="$HOME/sfe-build"
     - export SKIP_MIC=1
     - ./build_sailfish.sh
     - mkdir -p ci-artifacts/rpms
@@ -51,8 +51,8 @@ build-image:
     - |
       docker run --rm --privileged         -v /dev:/dev         -v "$CI_PROJECT_DIR:/workspace"         -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE         "$SDK_IMAGE" /bin/bash -c "
           set -e
-          BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
-          sudo cp -av /tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/. /workspace/ci-artifacts/image/
+          BUILD_DIR=$HOME/sfe-build /workspace/build_sailfish.sh
+          sudo cp -av $HOME/sfe-build/out/sfe-$DEVICE-$RELEASE/. /workspace/ci-artifacts/image/
           sudo chown -R $(id -u):$(id -g) /workspace/ci-artifacts/image || true
         "
   artifacts:
