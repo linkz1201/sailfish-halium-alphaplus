@@ -1,0 +1,13 @@
+[Unit]
+Description=LG G8 double-tap KEY_WAKEUP handler for MCE
+After=mce.service systemd-udev-settle.service
+Requires=mce.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/g8-tap2wake.sh
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
