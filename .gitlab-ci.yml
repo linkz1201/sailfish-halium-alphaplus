@@ -1,6 +1,5 @@
 stages:
-  - rpms
-  - image
+  - build
 
 variables:
   RELEASE: "5.1.0.11"
@@ -10,7 +9,7 @@ variables:
   SDK_IMAGE: "coderus/sailfishos-platform-sdk-aarch64:5.1.0.11"
 
 build-rpms:
-  stage: rpms
+  stage: build
   image: "$SDK_IMAGE"
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
@@ -29,21 +28,37 @@ build-rpms:
     paths:
       - ci-artifacts/rpms/
 
+build-boot-ksu:
+  stage: build
+  image: ubuntu:22.04
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+  script:
+    - apt-get update -qq && apt-get install -y -qq git curl bc bison flex libssl-dev libelf-dev build-essential python3 ca-certificates
+    - OUT_IMG="$CI_PROJECT_DIR/ci-artifacts/boot-ksu-next.img" ./scripts/build_boot_ksu.sh
+  artifacts:
+    name: "sailfish-$DEVICE-$RELEASE-boot-ksu-next-$CI_COMMIT_SHORT_SHA"
+    expire_in: 14 days
+    paths:
+      - ci-artifacts/boot-ksu-next.img
+
 build-image:
-  stage: image
+  stage: build
   image: docker:24
   services:
     - name: docker:24-dind
       command: ["--mtu=1450"]
   variables:
     DOCKER_TLS_CERTDIR: ""
-  needs: ["build-rpms"]
   allow_failure: true
   rules:
     - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_COMMIT_BRANCH == "main"
       when: manual
-    - if: $CI_PIPELINE_SOURCE == "web"
   script:
     - docker pull "$SDK_IMAGE"
     - mkdir -p ci-artifacts/image

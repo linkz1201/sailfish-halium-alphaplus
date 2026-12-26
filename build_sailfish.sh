@@ -38,19 +38,65 @@ createrepo_c "$REPO"
 
 echo "=== 0. Fixing chroot DNS & target repos ($TARGET) ==="
 if [ ! -f /.dockerenv ]; then
-    sudo sh -c "rm -f /etc/resolv.conf && printf "nameserver 1.1.1.1
-nameserver 8.8.8.8
-" > /etc/resolv.conf" || true
+    sudo sh -c "rm -f /etc/resolv.conf && printf \"nameserver 1.1.1.1\nnameserver 8.8.8.8\n\" > /etc/resolv.conf" || true
 fi
 sudo rm -f "/srv/mer/targets/$TARGET/var/run/zypp.pid" || true
-sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive rr adaptation-community adaptation-halium halium13 hw-common local-alphaplus 2>/dev/null || true
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "http://repo.sailfishos.org/obs/nemo:/devel:/hw:/halium:/13/sailfish_latest_$ARCH/" halium13
-sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "http://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_$ARCH/" hw-common
+sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive rr adaptation-community adaptation-halium halium13 hw-common chum local-alphaplus 2>/dev/null || true
+sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/halium:/13/sailfish_latest_$ARCH/" halium13
+sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/nemo:/devel:/hw:/common/sailfish_latest_$ARCH/" hw-common
+sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "https://repo.sailfishos.org/obs/sailfishos:/chum/$RELEASEMAJMIN_$ARCH/" chum
 sb2 -t "$TARGET" -m sdk-install -R zypper ar -f --no-gpgcheck "file://$REPO" local-alphaplus
 sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks ref || true
 
 echo "=== 1. Installing target build dependencies ==="
-sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution     android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap     libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris     hybris-libsensorfw-qt5-binder qt5-qpa-hwcomposer-plugin qtscenegraph-adaptation     libtls-padding pulseaudio-devel libhybris-devel libhybris-libhardware-devel     ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"     libgbinder-devel libglibutil-devel dbus-devel ngfd-plugin-devel glib2-devel || true
+DEPS=(
+    android-headers community-adaptation-devel droid-config-halium qt5-qttools-kmap2qmap
+    libhybris libhybris-libEGL libhybris-libGLESv2 mce-plugin-libhybris
+    hybris-libsensorfw-qt5-binder qt5-qpa-hwcomposer-plugin qtscenegraph-adaptation
+    pulseaudio-devel libhybris-devel libhybris-libhardware-devel
+    ccache libtool-ltdl-devel meson "pkgconfig(alsa)" "pkgconfig(libudev)"
+    libgbinder-devel libglibutil-devel glib2-devel dbus-devel ngfd-plugin-devel
+)
+for pkg in "${DEPS[@]}"; do
+    sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution "$pkg" || echo "WARN: optional dep failed: $pkg"
+done
+
+if ! sb2 -t "$TARGET" -m sdk-install -R zypper --non-interactive --no-gpg-checks in --force-resolution libtls-padding; then
+    echo "=== 1b. Building libtls-padding from UBports source (missing from OBS) ==="
+    rm -rf "$STAGE/libtls-padding"
+    git clone --depth=1 https://gitlab.com/ubports/core/hybris-support/tls-padding.git "$STAGE/libtls-padding"
+    mkdir -p "$STAGE/libtls-padding/rpm"
+    cat <<SPEC > "$STAGE/libtls-padding/rpm/libtls-padding.spec"
+Name:           libtls-padding
+Version:        1.0.0
+Release:        1
+Summary:        Reserve some TLS spaces
+License:        BSD-3-Clause
+BuildRequires:  gcc-c++
+
+%description
+Doesn't do anything but reserve some TLS spaces for libhybris/bionic.
+
+%build
+g++ -O2 -fPIC -shared tls-padding.cpp -o libtls-padding.so
+
+%install
+rm -rf %{buildroot}
+mkdir -p %{buildroot}%{_libdir}
+install -m 0755 libtls-padding.so %{buildroot}%{_libdir}/libtls-padding.so
+
+%files
+%{_libdir}/libtls-padding.so
+SPEC
+    (
+        cd "$STAGE/libtls-padding"
+        git add -A
+        git -c user.name="Builder" -c user.email="builder@localhost" commit -qm "add rpm spec"
+        mb2 -t "$TARGET" build
+        cp -v RPMS/*.rpm "$REPO/"
+        sb2 -t "$TARGET" -m sdk-install -R rpm -Uvh --force --nodeps RPMS/*.rpm
+    )
+fi
 
 stage_pkg() {
     pkg="$1"
@@ -135,7 +181,7 @@ fi
 echo "=== 8. Building Sailfish OS image with mic ==="
 sudo rm -rf "$OUT/sfe-$DEVICE-$RELEASE"
 cp -v "$ROOT/droid-config-halium-alphaplus/sparse/usr/share/kickstarts/Jolla-@RELEASE@-halium-alphaplus-devel-@ARCH@.ks" "$KS"
-sed -i "s|file:///parentroot/mnt/wsl/halium/sailfish/local-repo/|file://$REPO/|g" "$KS"
+sed -i -e "s|file:///parentroot/mnt/wsl/halium/sailfish/local-repo/|file://$REPO/|g" -e "s|http://repo.sailfishos.org/|https://repo.sailfishos.org/|g" "$KS"
 sudo mic create loop --arch="$ARCH"     --tokenmap="ARCH:$ARCH,RELEASE:$RELEASE,RELEASEMAJMIN:$RELEASEMAJMIN,EXTRA_NAME:-test1,DEVICEMODEL:$DEVICE"     --record-pkgs=name,url     --outdir="$OUT/sfe-$DEVICE-$RELEASE"     "$KS"
 echo "=== DONE ==="
 ls -lh "$OUT/sfe-$DEVICE-$RELEASE"
