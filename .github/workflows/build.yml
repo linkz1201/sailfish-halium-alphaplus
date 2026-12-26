@@ -1,0 +1,87 @@
+name: Build Sailfish OS (halium-alphaplus)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      build_image:
+        description: "Build full mic flashable image (boot.img + root.img)"
+        required: false
+        default: "true"
+        type: boolean
+
+env:
+  RELEASE: "5.1.0.11"
+  RELEASEMAJMIN: "5.1"
+  ARCH: "aarch64"
+  DEVICE: "halium-alphaplus"
+  SDK_IMAGE: "coderus/sailfishos-platform-sdk-aarch64:5.1.0.11"
+
+jobs:
+  build:
+    name: Build RPMs & Sailfish Image (${{ env.ARCH }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h
+
+      - name: Pull Sailfish Platform SDK Docker image
+        run: docker pull "${{ env.SDK_IMAGE }}"
+
+      - name: Build RPMs and Sailfish OS image
+        env:
+          DO_IMAGE: ${{ github.event_name != 'pull_request' && (github.event.inputs.build_image != 'false') }}
+        run: |
+          mkdir -p ci-out/rpms ci-out/image
+          chmod -R a+rwX ci-out
+          SKIP_MIC_VAL=0
+          if [ "$DO_IMAGE" != "true" ]; then
+            SKIP_MIC_VAL=1
+          fi
+          docker run --rm --privileged             -v /dev:/dev             -v "${{ github.workspace }}:/workspace"             -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE             -e SKIP_MIC="$SKIP_MIC_VAL"             "${{ env.SDK_IMAGE }}" /bin/bash -c "
+              set -e
+              BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
+              cp -av /tmp/sfe-build/local-repo/*.rpm /workspace/ci-out/rpms/
+              if [ "$SKIP_MIC" != "1" ] && [ -d "/tmp/sfe-build/out/sfe-$DEVICE-$RELEASE" ]; then
+                sudo cp -av /tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/. /workspace/ci-out/image/
+                sudo chown -R $(stat -c %u:%g /workspace) /workspace/ci-out || true
+              fi
+            "
+
+      - name: Convert root.img to Android sparse image (if built)
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -f ci-out/image/root.img ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq android-sdk-libsparse-utils
+            img2simg ci-out/image/root.img ci-out/image/sailfish-root.img
+            rm -f ci-out/image/root.img
+            ls -lh ci-out/image/
+          fi
+
+      - name: Upload RPM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sailfish-${{ env.DEVICE }}-${{ env.RELEASE }}-rpms
+          path: ci-out/rpms/*.rpm
+          retention-days: 14
+
+      - name: Upload flashable image artifacts
+        if: github.event_name != 'pull_request' && hashFiles('ci-out/image/*') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sailfish-${{ env.DEVICE }}-${{ env.RELEASE }}-image
+          path: ci-out/image/
+          retention-days: 7

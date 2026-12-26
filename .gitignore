@@ -4,3 +4,5 @@ documentation.list
 *.rpm
 *~
 _build/
+ci-out/
+ci-artifacts/

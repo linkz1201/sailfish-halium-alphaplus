@@ -1,0 +1,62 @@
+stages:
+  - rpms
+  - image
+
+variables:
+  RELEASE: "5.1.0.11"
+  RELEASEMAJMIN: "5.1"
+  ARCH: "aarch64"
+  DEVICE: "halium-alphaplus"
+  SDK_IMAGE: "coderus/sailfishos-platform-sdk-aarch64:5.1.0.11"
+
+build-rpms:
+  stage: rpms
+  image: "$SDK_IMAGE"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - export BUILD_DIR="/tmp/sfe-build"
+    - export SKIP_MIC=1
+    - ./build_sailfish.sh
+    - mkdir -p ci-artifacts/rpms
+    - cp -av "$BUILD_DIR/local-repo/"*.rpm ci-artifacts/rpms/
+  artifacts:
+    name: "sailfish-$DEVICE-$RELEASE-rpms-$CI_COMMIT_SHORT_SHA"
+    expire_in: 14 days
+    paths:
+      - ci-artifacts/rpms/
+
+build-image:
+  stage: image
+  image: docker:24
+  services:
+    - name: docker:24-dind
+      command: ["--mtu=1450"]
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+  needs: ["build-rpms"]
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - docker pull "$SDK_IMAGE"
+    - mkdir -p ci-artifacts/image
+    - chmod a+rwX ci-artifacts/image
+    - |
+      docker run --rm --privileged         -v /dev:/dev         -v "$CI_PROJECT_DIR:/workspace"         -e RELEASE -e RELEASEMAJMIN -e ARCH -e DEVICE         "$SDK_IMAGE" /bin/bash -c "
+          set -e
+          BUILD_DIR=/tmp/sfe-build /workspace/build_sailfish.sh
+          sudo cp -av /tmp/sfe-build/out/sfe-$DEVICE-$RELEASE/. /workspace/ci-artifacts/image/
+          sudo chown -R $(id -u):$(id -g) /workspace/ci-artifacts/image || true
+        "
+  artifacts:
+    name: "sailfish-$DEVICE-$RELEASE-image-$CI_COMMIT_SHORT_SHA"
+    expire_in: 7 days
+    paths:
+      - ci-artifacts/image/
