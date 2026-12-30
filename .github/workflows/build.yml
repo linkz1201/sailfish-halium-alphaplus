@@ -158,7 +158,7 @@ jobs:
             'Prebuilt images for LG G8 ThinQ (alphaplus):' \
             '- `boot.img`: Standard Halium 13 kernel + unified recovery ramdisk' \
             '- `boot-ksu-next.img`: KernelSU-Next (legacy manual hooks) + unified recovery ramdisk' \
-            "- `sailfish-root.img`: Sparse Sailfish OS ${{ env.RELEASE }} rootfs" > /tmp/release-notes.md
+            '- `sailfish-root.img`: Sparse Sailfish OS '${{ env.RELEASE }}' rootfs' > /tmp/release-notes.md
           gh release create "$TAG" release-files/* \
             --repo "${{ github.repository }}" \
             --title "Sailfish OS ${{ env.RELEASE }} for LG G8 ThinQ ($TAG)" \
