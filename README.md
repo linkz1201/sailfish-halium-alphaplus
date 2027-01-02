@@ -73,7 +73,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | :--- | :--- |
 | GPU-accelerated UI at boot (`hwcomposer`) | `+` |
 | Display cutout (notch) & rounded corners | `+` |
-| Hardware video decode acceleration | `?` |
+| Hardware video decode acceleration | `+` | *(`msm_vidc` / `droidvdec` works for HEVC/VP8/VP9/MPEG-4; `video/avc=0` in `gstdroidcodec.conf` uses `avdec_h264`)* |
 
 ### Misc
 
@@ -84,7 +84,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Charging while powered on | `+` |
 | Custom recovery (unified boot/recovery ramdisk) | `+` |
 | Clock keeps time (RTC) | `+` |
-| SD card slot | `?` |
+| SD card slot | `+` |
 | Shutdown / power off | `+` |
 | Wireless (Qi) charging | `+` |
 | Wireless external display (e.g. Miracast) | `?` |
@@ -107,7 +107,7 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Automatic screen brightness | `+` |
 | Fingerprint sensor | `-` |
 | GPS / location | `+` |
-| Proximity sensor (screen blanking during calls) | `?` |
+| Proximity sensor (screen blanking during calls) | `+-` | *(Sensor + `sensorfwd`/`mce` `OPEN`/`CLOSED` verified; in-call blanking untested until voice calls connect)* |
 | Screen auto-rotation | `+` |
 | Touchscreen | `+` |
 | Double-tap to wake | `+` |
