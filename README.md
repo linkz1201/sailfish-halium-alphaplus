@@ -49,9 +49,9 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Feature | Status |
 | :--- | :--- |
 | Carrier name display | `+` |
-| Mobile data | `+` |
+| Mobile data (LTE) | `+` |
 | Dual SIM | `x` |
-| Calls | `-` |
+| Calls (3G/2G CSFB & VoLTE) | `-` |
 | VoLTE | `-` |
 | MMS | `?` |
 | SIM PIN unlock | `?` |
@@ -67,11 +67,12 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Battery lifetime test | `?` |
 | No spontaneous reboots | `+` |
 
-### GPU
+### GPU & Display
 
 | Feature | Status |
 | :--- | :--- |
-| GPU-accelerated UI at boot | `+` |
+| GPU-accelerated UI at boot (`hwcomposer`) | `+` |
+| Display cutout (notch) & rounded corners | `+` |
 | Hardware video decode acceleration | `?` |
 
 ### Misc
@@ -79,23 +80,23 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 | Feature | Status |
 | :--- | :--- |
 | Battery percentage display | `+` |
-| Charging while powered off | `+` |
+| Charging while powered off (`ACT_DEAD`) | `+` |
 | Charging while powered on | `+` |
-| Custom recovery | `+` |
+| Custom recovery (unified boot/recovery ramdisk) | `+` |
 | Clock keeps time (RTC) | `+` |
 | SD card slot | `?` |
 | Shutdown / power off | `+` |
-| Wireless (Qi) charging | `?` |
+| Wireless (Qi) charging | `+` |
 | Wireless external display (e.g. Miracast) | `?` |
 
 ### Network
 
 | Feature | Status |
 | :--- | :--- |
+| Airplane mode | `+` |
 | Bluetooth | `+` |
-| Airplane mode | `?` |
 | FM radio | `-` |
-| Wi-Fi hotspot | `-` | *(USB tethering works; Wi-Fi AP does not)* |
+| Wi-Fi hotspot | `-` | *(USB tethering works; AP associates/DHCP locally, internet sharing not working)* |
 | NFC | `+-` |
 | Wi-Fi | `+` |
 
@@ -124,15 +125,19 @@ Sailfish OS boots to the Lipstick UI over the Halium 13 base. While the LG G8 AB
 
 | Feature | Status |
 | :--- | :--- |
-| MTP file transfer | `+` |
-| SSH / USB networking (`192.168.2.15`) | `+` |
+| MTP file transfer (`ffs.mtp` / `buteo-mtp`) | `+` |
+| SSH / USB networking (`192.168.2.15` over RNDIS) | `+` |
+| USB tethering | `+` |
 | Wired external display (USB-C video out) | `?` |
 
 ## Modem & RIL Notes (`ofono` / `qcrild`)
 
-- **LTE vs. 3G/2G:** Setting `TechnologyPreference` to `"lte"` via `org.ofono.RadioSettings` provides working registration and mobile data on the tested carrier. Forcing `"umts"` or `"gsm"` drops LTE and can stay in `"searching"` with no registered cell.
-- **3G scan behavior:** Running `org.ofono.NetworkRegistration.Scan` in `"umts"` mode detects neighboring 3G networks (marked as `forbidden`), showing that UMTS scanning works in the modem/RIL while 3G registration on the tested SIM may depend on local coverage/bands/NV profile.
-- **IMS / VoLTE:** `org.ofono.IpMultimediaSystem` currently reports `Registered: false`, `VoiceCapable: false`, and `SmsCapable: false`. Without VoLTE or working 3G/2G circuit-switched registration, cellular voice calls do not go through in the current setup.
+- **LTE vs. 3G/2G (`LM-G820UM` `SPR_US` findings):**
+  - On the tested GSM/LTE SIM (`70802` / Tigo, verified on a reference Pixel 6a with VoLTE disabled and working voice on UMTS Band 5 `850 MHz` `UARFCN 4357` and GSM-850 `ARFCN 129`), the LG G8 registers cleanly on LTE (`"registered"`, `lte`) and activates `rmnet_data0` mobile data when `AutoConnect=true` is enabled in ConnMan.
+  - **Air-interface scan (`QMI NAS 0x0021`):** Direct QMI NAS network scanning over QRTR (`AF_QIPCRTR`) detects both LTE (`8`) and UMTS (`5`) networks for `70802` (`TIGO`) and `70801` (`ClaroHND`), confirming the RF front-end sees local 3G carriers.
+  - **CSFB trigger vs. 3G/2G attach failure:** By default, the modem's Sprint (`SPR_US`) profile leaves QMI NAS (`0x0034`) in **Data-Centric + PS Preferred** (`usage_setting=1`, `voice_domain_pref=3`), and `/etc/ofono/binder.conf` sets `3GLTEHandover = false`. With `imsradio0` unregistered (`state: 3`), `Dial` stays in `"dialing"` on LTE until `INVALID_MODEM_STATE`. Switching `voice_domain_pref` to `CS_ONLY` (`0`) via QMI NAS *does* trigger CSFB from LTE (`08`) to UMTS (`05`) when dialing, **but the modem fails to camp/register on 3G or 2G**, dropping to `NO_SRV` (`04`) or `Status: "denied"` on a neighboring `708001` UMTS cell (`LAC 1460`, `CellId 26350420`) — even when forcing `WCDMA-only` (`0x0008`), `GSM-only` (`0x0004`), or locking WCDMA Band 5 (`850 MHz`).
+  - **MBN / `QMI PDC` test (`row_na` vs. `sprint/row_comm`):** `/android/data/vendor/radio/qcril.db` ships with an empty `qcril_sw_mbn_mcc_mnc_table`, leaving modem EFS on `na/cdma/sprint/row_comm/mcfg_sw.mbn`. Loading and activating `na/row/row_na/mcfg_sw.mbn` (which includes MCC `708`, `GSM WCDMA LTE` policy, and `cdma_less`) via QMI PDC cleanly applied the GSM/WCDMA/LTE policy across reboot and restored LTE, **but did not resolve 3G (`UMTS`) registration or `*611` CSFB calls** on this `LM-G820UM` (`SPR_US`) hardware, pointing to variant RF/NV calibration limits on `SPR_US`.
+- **IMS / VoLTE:** `org.ofono.IpMultimediaSystem` currently reports `Registered: false`, `VoiceCapable: false`, and `SmsCapable: false`. Without VoLTE or working 3G/2G circuit-switched registration, cellular voice calls do not go through on non-VoLTE GSM/UMTS carriers.
 - **Vendor HAL / `qcrild` logs:** Inside the Halium container (`lxc-attach -n android -- logcat -b radio`), LG radio indications show null callbacks (`mLgeRadioIndication == NULL`, `sendLgeSignalStrength` / `rrcStateInd` null indications), `LgeNasExtModule` skips LG-specific properties due to a Google CTS/VTS Test NT code, and `Diag_Lib` reports `rat=0` when off LTE. `org.nemomobile.ofono.CellInfo.GetCells` currently returns an empty list.
 
 ### Quick `ofono` & Radio Log Commands
